@@ -1,10 +1,11 @@
-﻿using AspNetIdentity.WebApi.Infrastructure;
-using Microsoft.AspNet.Identity;
+using AspNetIdentity.WebApi.Infrastructure;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Web;
+using Microsoft.AspNetCore.Identity;
+
 
 namespace AspNetIdentity.WebApi.Validators
 {
@@ -13,14 +14,9 @@ namespace AspNetIdentity.WebApi.Validators
 
         List<string> _allowedEmailDomains = new List<string> { "outlook.com", "hotmail.com", "gmail.com", "yahoo.com" };
 
-        public MyCustomUserValidator(ApplicationUserManager appUserManager)
-            : base(appUserManager)
+        public override async Task<IdentityResult> ValidateAsync(UserManager<ApplicationUser> manager, ApplicationUser user)
         {
-        }
-
-        public override async Task<IdentityResult> ValidateAsync(ApplicationUser user)
-        {
-            IdentityResult result = await base.ValidateAsync(user);
+            IdentityResult result = await base.ValidateAsync(manager, user);
 
             var emailDomain = user.Email.Split('@')[1];
 
@@ -28,9 +24,9 @@ namespace AspNetIdentity.WebApi.Validators
             {
                 var errors = result.Errors.ToList();
 
-                errors.Add(String.Format("Email domain '{0}' is not allowed", emailDomain));
+                errors.Add(new IdentityError { Description = String.Format("Email domain '{0}' is not allowed", emailDomain) });
 
-                result = new IdentityResult(errors);
+                result = IdentityResult.Failed(errors.ToArray());
             }
 
             return result;

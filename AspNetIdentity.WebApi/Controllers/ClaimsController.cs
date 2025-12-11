@@ -1,20 +1,24 @@
-﻿using AspNetIdentity.WebApi.Models;
+using AspNetIdentity.WebApi.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security.Claims;
-using System.Web.Http;
+using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace AspNetIdentity.WebApi.Controllers
 {
-    [RoutePrefix("api/claims")]
-    public class ClaimsController : BaseApiController
-    {
+    [Route("api/claims")]
+    [ApiController]
+    [Route("[controller]")]
+    public class ClaimsController :ControllerBase    {
         [Authorize]
         [Route("")]
-        public IHttpActionResult GetClaims()
+        public IActionResult GetClaims()
         {
             var identity = User.Identity as ClaimsIdentity;
             

@@ -1,23 +1,22 @@
-﻿using AspNetIdentity.WebApi.Infrastructure;
-using Microsoft.AspNet.Identity.EntityFramework;
+using AspNetIdentity.WebApi.Infrastructure;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Routing;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
-using System.Web;
-using System.Web.Http.Routing;
 
 namespace AspNetIdentity.WebApi.Models
 {
     public class ModelFactory
     {
 
-        private UrlHelper _UrlHelper;
+        private LinkGenerator _LinkGenerator;
         private ApplicationUserManager _AppUserManager;
 
-        public ModelFactory(HttpRequestMessage request, ApplicationUserManager appUserManager)
+        public ModelFactory(LinkGenerator linkGenerator, ApplicationUserManager appUserManager)
         {
-            _UrlHelper = new UrlHelper(request);
+            _LinkGenerator = linkGenerator;
             _AppUserManager = appUserManager;
         }
 
@@ -25,7 +24,7 @@ namespace AspNetIdentity.WebApi.Models
         {
             return new UserReturnModel
             {
-                Url = _UrlHelper.Link("GetUserById", new { id = appUser.Id }),
+                Url = _LinkGenerator.GetPathByName("GetUserById", new { id = appUser.Id }),
                 Id = appUser.Id,
                 UserName = appUser.UserName,
                 FullName = string.Format("{0} {1}", appUser.FirstName, appUser.LastName),
@@ -33,8 +32,8 @@ namespace AspNetIdentity.WebApi.Models
                 EmailConfirmed = appUser.EmailConfirmed,
                 Level = appUser.Level,
                 JoinDate = appUser.JoinDate,
-                Roles = _AppUserManager.GetRolesAsync(appUser.Id).Result,
-                Claims = _AppUserManager.GetClaimsAsync(appUser.Id).Result
+                Roles = _AppUserManager.GetRolesAsync(appUser).Result,
+                Claims = _AppUserManager.GetClaimsAsync(appUser).Result
             };
 
         }
@@ -43,7 +42,7 @@ namespace AspNetIdentity.WebApi.Models
 
             return new RoleReturnModel
            {
-               Url = _UrlHelper.Link("GetRoleById", new { id = appRole.Id }),
+               Url = _LinkGenerator.GetPathByName("GetRoleById", new { id = appRole.Id }),
                Id = appRole.Id,
                Name = appRole.Name
            };

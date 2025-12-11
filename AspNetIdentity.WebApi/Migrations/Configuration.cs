@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+
 namespace AspNetIdentity.WebApi.Migrations
 {
     using AspNetIdentity.WebApi.Infrastructure;

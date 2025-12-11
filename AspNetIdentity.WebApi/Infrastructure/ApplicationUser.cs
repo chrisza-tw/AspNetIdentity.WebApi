@@ -1,5 +1,3 @@
-﻿using Microsoft.AspNet.Identity;
-using Microsoft.AspNet.Identity.EntityFramework;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -7,6 +5,8 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using System.Web;
+using Microsoft.AspNetCore.Identity;
+
 
 namespace AspNetIdentity.WebApi.Infrastructure
 {
@@ -28,7 +28,10 @@ namespace AspNetIdentity.WebApi.Infrastructure
 
         public async Task<ClaimsIdentity> GenerateUserIdentityAsync(UserManager<ApplicationUser> manager, string authenticationType)
         {
-            var userIdentity = await manager.CreateIdentityAsync(this, authenticationType);
+            var claims = await manager.GetClaimsAsync(this);
+            var userIdentity = new ClaimsIdentity(claims, authenticationType);
+            userIdentity.AddClaim(new Claim(ClaimTypes.NameIdentifier, Id));
+            userIdentity.AddClaim(new Claim(ClaimTypes.Name, UserName));
             // Add custom user claims here
 
             return userIdentity;

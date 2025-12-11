@@ -1,28 +1,33 @@
-﻿using AspNetIdentity.WebApi.Infrastructure;
+using AspNetIdentity.WebApi.Infrastructure;
 using AspNetIdentity.WebApi.Models;
-using Microsoft.AspNet.Identity;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
-using System.Web.Http;
 using System.Net.Http;
-using Microsoft.AspNet.Identity.Owin;
+using Microsoft.AspNetCore.Identity;
+
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+
 
 namespace AspNetIdentity.WebApi.Controllers
 {
-    public class BaseApiController : ApiController
-    {
+    [ApiController]
+    [Route("[controller]")]
+    public class BaseApiController :ControllerBase    {
 
         private ModelFactory _modelFactory;
         private ApplicationUserManager _AppUserManager = null;
         private ApplicationRoleManager _AppRoleManager = null;
+        private readonly LinkGenerator _linkGenerator;
 
         protected ApplicationUserManager AppUserManager
         {
             get
             {
-                return _AppUserManager ?? Request.GetOwinContext().GetUserManager<ApplicationUserManager>();
+                // These objects are now typically setup for dependency injection, and if needed outside the class they can be fetched from the service collection.
+                return _AppUserManager; // ?? Request.GetOwinContext().GetUserManager<ApplicationUserManager>();
             }
         }
 
@@ -30,12 +35,14 @@ namespace AspNetIdentity.WebApi.Controllers
         {
             get
             {
-                return _AppRoleManager ?? Request.GetOwinContext().GetUserManager<ApplicationRoleManager>();
+                // These objects are now typically setup for dependency injection, and if needed outside the class they can be fetched from the service collection.
+                return _AppRoleManager; // ?? Request.GetOwinContext().GetUserManager<ApplicationRoleManager>();
             }
         }
 
-        public BaseApiController()
+        public BaseApiController(LinkGenerator linkGenerator)
         {
+            _linkGenerator = linkGenerator;
         }
 
         protected ModelFactory TheModelFactory
@@ -44,26 +51,26 @@ namespace AspNetIdentity.WebApi.Controllers
             {
                 if (_modelFactory == null)
                 {
-                    _modelFactory = new ModelFactory(this.Request, this.AppUserManager);
+                    _modelFactory = new ModelFactory(_linkGenerator, this.AppUserManager);
                 }
                 return _modelFactory;
             }
         }
 
-        protected IHttpActionResult GetErrorResult(IdentityResult result)
+        protected IActionResult GetErrorResult(IdentityResult result)
         {
             if (result == null)
             {
-                return InternalServerError();
+                return Problem();
             }
 
             if (!result.Succeeded)
             {
                 if (result.Errors != null)
                 {
-                    foreach (string error in result.Errors)
+                    foreach (IdentityError error in result.Errors)
                     {
-                        ModelState.AddModelError("", error);
+                        ModelState.AddModelError("", error.Description);
                     }
                 }
 
