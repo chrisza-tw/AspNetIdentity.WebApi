@@ -1,45 +1,55 @@
-﻿using Microsoft.Owin.Security;
-using Microsoft.Owin.Security.DataHandler.Encoder;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
-using System.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Web;
-using Thinktecture.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Configuration;
+
 
 namespace AspNetIdentity.WebApi.Providers
 {
     public class CustomJwtFormat : ISecureDataFormat<AuthenticationTicket>
     {
-    
-        private readonly string _issuer = string.Empty;
 
-        public CustomJwtFormat(string issuer)
+        private readonly string _issuer = string.Empty;
+        private readonly IConfiguration _configuration;
+
+        public CustomJwtFormat(string issuer, IConfiguration configuration)
         {
             _issuer = issuer;
+            _configuration = configuration;
         }
 
         public string Protect(AuthenticationTicket data)
+        {
+            return Protect(data, null);
+        }
+
+        public string Protect(AuthenticationTicket data, string? purpose)
         {
             if (data == null)
             {
                 throw new ArgumentNullException("data");
             }
 
-            string audienceId = ConfigurationManager.AppSettings["as:AudienceId"];
+            string audienceId = _configuration["as:AudienceId"];
 
-            string symmetricKeyAsBase64 = ConfigurationManager.AppSettings["as:AudienceSecret"];
+            string symmetricKeyAsBase64 = _configuration["as:AudienceSecret"];
 
-            var keyByteArray = TextEncodings.Base64Url.Decode(symmetricKeyAsBase64);
+            var keyByteArray = WebEncoders.Base64UrlDecode(symmetricKeyAsBase64);
 
-            var signingKey = new HmacSigningCredentials(keyByteArray);
+            var securityKey = new SymmetricSecurityKey(keyByteArray);
+            var signingKey = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
             var issued = data.Properties.IssuedUtc;
-            
+
             var expires = data.Properties.ExpiresUtc;
 
-            var token = new JwtSecurityToken(_issuer, audienceId, data.Identity.Claims, issued.Value.UtcDateTime, expires.Value.UtcDateTime, signingKey);
+            var token = new JwtSecurityToken(_issuer, audienceId, data.Principal.Claims, issued.Value.UtcDateTime, expires.Value.UtcDateTime, signingKey);
 
             var handler = new JwtSecurityTokenHandler();
 
@@ -48,7 +58,12 @@ namespace AspNetIdentity.WebApi.Providers
             return jwt;
         }
 
-        public AuthenticationTicket Unprotect(string protectedText)
+        public AuthenticationTicket Unprotect(string? protectedText)
+        {
+            throw new NotImplementedException();
+        }
+
+        public AuthenticationTicket Unprotect(string? protectedText, string? purpose)
         {
             throw new NotImplementedException();
         }
